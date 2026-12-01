@@ -21,7 +21,7 @@ permissions:
 jobs:
   build:
     name: Build (JDK ${{ matrix.java-version }})
-    runs-on: ubuntu-latest
+    runs-on: ${{ (github.event_name != 'pull_request' || github.event.pull_request.head.repo.full_name == github.repository) && vars.CI_RUNNER || 'ubuntu-latest' }}
     strategy:
       matrix:
         java-version: ['17', '21']
@@ -67,6 +67,8 @@ jobs:
         run: ./gradlew build -x koverVerify  # Skipping koverVerify to avoid failure if coverage has lowered
 
       - name: Run Codacy Analysis CLI
+        # Needs Docker, which the PC runner does not have (.github/runner/README.md).
+        if: runner.environment == 'github-hosted'
         uses: codacy/codacy-analysis-cli-action@master
         with:
           project-token: ${{ secrets.CODACY_PROJECT_TOKEN }}
